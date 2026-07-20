@@ -1,0 +1,35 @@
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: ["Build"]
+    types: [completed]
+    branches: [main]
+
+jobs:
+  deploy:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar credenciais AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+
+      - name: Deploy no ECS (API)
+        run: |
+          aws ecs update-service \
+            --cluster erp-saas-cluster \
+            --service erp-saas-api \
+            --force-new-deployment
+
+      - name: Deploy no ECS (Web)
+        run: |
+          aws ecs update-service \
+            --cluster erp-saas-cluster \
+            --service erp-saas-web \
+            --force-new-deployment
